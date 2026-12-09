@@ -106,8 +106,8 @@ src/
 # Publish and release both libraries to Maven Central
 ./gradlew publishAndReleaseToMavenCentral
 
-# Override the version (default: library.version in libs.versions.toml, currently 1.2.0)
-./gradlew publishAndReleaseToMavenCentral -Plibrary.version=1.2.1
+# Override the version (default: library.version in libs.versions.toml, currently 1.2.1)
+./gradlew publishAndReleaseToMavenCentral -Plibrary.version=1.2.2
 ```
 
 Maven Central is **immutable** — once a version is published it cannot be overwritten. Always bump `library.version` before republishing.
@@ -125,7 +125,7 @@ The git tag/GitHub release `v1.1.0` (2025-12-28) is the old Android-only library
 
 ```kotlin
 // No extra repo URL needed — Maven Central is in the default search path
-implementation("io.github.jhavatar:bigbox3d-compose:1.2.0")
+implementation("io.github.jhavatar:bigbox3d-compose:1.2.1")
 // bigbox3d-core is resolved automatically as a transitive dependency
 ```
 
@@ -190,7 +190,7 @@ BoxRawImages(
 Key behaviours:
 - `paused = !visible || !layoutVisible` — render loop stops immediately when hidden (zero GPU cost); the double condition ensures the GL surface is paused during any visibility transition in both directions, preventing `requestLayout()` calls from the GL thread on nodes that may be deactivating
 - Alpha fades in/out over `fadeDurationMs` (default 150 ms) using `updateTransition`
-- Size collapses to `0.dp` only after the fade-out completes — no layout space or touch interception when invisible
+- Once the fade-out completes (`transition.currentState != transition.targetState` keeps it while fading) the box leaves the composition: no layout space, no touch interception and no surface while invisible. Collapsing it to `0.dp` instead (as before 1.2.1) left the paused last frame on screen on Android 10, whose `GLSurfaceView` keeps its surface at zero size; one that leaves the composition has its surface destroyed. Showing it again rebuilds the GL view, with the atlas from cache
 
 **Recommended usage — create as needed, cache handles the rest:**
 
@@ -248,9 +248,9 @@ Self-contained Android-only implementation using `android.graphics.Bitmap` and `
 
 **Key behaviours:**
 - `paused = !visible || !layoutVisible` — render loop stops immediately when hidden (zero GPU cost); the double condition ensures the GL surface is paused during any visibility transition in both directions
-- Alpha fades in/out over `fadeDurationMs` (default 300 ms) using `updateTransition`
-- Size collapses to `0.dp` only after the fade-out completes (`transition.currentState != transition.targetState` guards the size) — no layout space or touch interception when invisible
-- Defaults: `RotationSpeed.VERY_FAST`, `ShadowOpacity.STRONG`, `ShadowFade.REALISTIC`, `size = 200.dp`
+- Alpha fades in/out over `fadeDurationMs` (default 150 ms) using `updateTransition`
+- Once the fade-out completes (`transition.currentState != transition.targetState` keeps it while fading) the box leaves the composition: no layout space, no touch interception and no surface while invisible. Collapsing it to `0.dp` instead (as before 1.2.1) left the paused last frame on screen on Android 10, whose `GLSurfaceView` keeps its surface at zero size; one that leaves the composition has its surface destroyed. Showing it again rebuilds the GL view, with the atlas from cache
+- Defaults: `RotationSpeed.VERY_FAST`, `ShadowOpacity.NONE`, `ShadowFade.SUPER_SOFT`, `size = 200.dp`
 
 **Recommended usage — create as needed, atlas cache eliminates reloads:**
 

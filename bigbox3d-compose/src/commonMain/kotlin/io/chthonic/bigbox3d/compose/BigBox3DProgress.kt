@@ -23,11 +23,14 @@ import io.chthonic.bigbox3d.core.ShadowOpacity
 /**
  * A convenience wrapper around [BigBox3D] intended for use as a loading indicator.
  *
- * The widget stays permanently in the composition so its GL state and texture atlas are
- * preserved across show/hide cycles. When [visible] becomes false the render loop is
- * paused immediately (zero GPU cost), the last rendered frame fades out over
- * [fadeDurationMs] milliseconds, and the composable collapses to zero size only after
- * the fade completes so it no longer occupies layout space or intercepts touch events.
+ * When [visible] becomes false the render loop is paused immediately (zero GPU cost), the last
+ * rendered frame fades out over [fadeDurationMs] milliseconds, and once the fade completes the box
+ * leaves the composition, so it no longer occupies layout space, intercepts touch events or keeps a
+ * surface. Leaving rather than collapsing to zero size matters on Android: a GLSurfaceView shrunk to
+ * nothing keeps its surface, still showing the paused last frame (seen on Android 10), while one
+ * that leaves the composition has its surface destroyed. Showing it again rebuilds the GL view, no
+ * dearer than keeping it: a paused Android GLSurfaceView releases its GL context, so resuming one
+ * redoes the GL setup too. The texture atlas comes from BigBox3D's atlas cache.
  *
  * @param textures face textures for the box
  * @param visible whether the progress indicator is shown
@@ -53,8 +56,8 @@ fun BigBox3DProgress(
 ) {
     // On iOS, movableContentOf slots cross a SubcomposeLayout boundary (LazyColumn) when
     // moving between ParkingSpots and LoadingOverlay. In the same frame that the slot is
-    // deactivated at the old location, visible changes — which would immediately invalidate
-    // the .size() modifier and schedule a remeasure. The Metal DisplayLink can fire
+    // deactivated at the old location, visible changes — which would immediately add or remove
+    // the box and schedule a remeasure. The Metal DisplayLink can fire
     // measureAndLayout during the brief gap before the slot is re-activated at the new
     // location, causing "measure is called on a deactivated node".
     //
@@ -74,15 +77,17 @@ fun BigBox3DProgress(
     ) { if (it) 1f else 0f }
     val isAnimating = transition.currentState != transition.targetState
 
-    BigBox3D(
-        textures = textures,
-        paused = !visible || !layoutVisible,
-        rotationSpeed = rotationSpeed,
-        glossLevel = glossLevel,
-        shadowOpacity = shadowOpacity,
-        shadowFade = shadowFade,
-        modifier = modifier
-            .size(if (layoutVisible || isAnimating) size else 0.dp)
-            .alpha(alpha),
-    )
+    if (layoutVisible || isAnimating) {
+        BigBox3D(
+            textures = textures,
+            paused = !visible || !layoutVisible,
+            rotationSpeed = rotationSpeed,
+            glossLevel = glossLevel,
+            shadowOpacity = shadowOpacity,
+            shadowFade = shadowFade,
+            modifier = modifier
+                .size(size)
+                .alpha(alpha),
+        )
+    }
 }

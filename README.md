@@ -11,7 +11,7 @@ KMP library with targets (currently): Android, Web, JVM/Desktop, iOS. See more i
 ## KMP library usage
 
 ```kotlin
-implementation("io.github.jhavatar:bigbox3d-compose:1.2.0")
+implementation("io.github.jhavatar:bigbox3d-compose:1.2.1")
 ```
 
 **From URLs** (loaded at runtime):
@@ -90,7 +90,7 @@ BigBox3DProgress(
 )
 ```
 
-When `visible` becomes `false` the render loop pauses immediately (zero GPU cost), the last frame fades out, and the composable collapses to zero size once the fade finishes.
+When `visible` becomes `false` the render loop pauses immediately (zero GPU cost), the last frame fades out, and the box leaves the composition once the fade finishes (its surface is released; showing it again rebuilds the GL view, with the texture atlas from cache).
 
 `BigBox3D` shows an empty sized box while loading (no built-in spinner). Wire `onLoadingChange` to know when each item is loading and overlay your own indicator — or use `BigBox3DProgress` directly (see `BigBox3DProgressPool` in the demo app for a ready-made helper).
 
